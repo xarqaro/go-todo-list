@@ -1,5 +1,5 @@
 module github.com/xarqaro/todo-list
-
+replace go1f => ./
 go 1.27.1
 
 require (
@@ -24,4 +24,3 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-replace go1f => ./

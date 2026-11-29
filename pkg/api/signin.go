@@ -14,7 +14,7 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
-func signIn(pass string) (string, error) {
+func SignIn(pass string) (string, error) {
 	hash := HashPassword(pass)
 	claims := jwt.MapClaims{
 		"pwd": hash,
@@ -52,7 +52,7 @@ func signInHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := signIn(req.Password)
+	token, err := SignIn(req.Password)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

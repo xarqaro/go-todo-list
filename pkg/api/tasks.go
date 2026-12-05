@@ -6,11 +6,7 @@ import (
 	"time"
 )
 
-type TasksResp struct {
-	Tasks []*db.Task `json:"tasks"`
-}
-
-func tasksHandler(w http.ResponseWriter, r *http.Request) {
+func listTasks(w http.ResponseWriter, r *http.Request) {
 	var tasks []*db.Task
 	var err error
 
@@ -32,11 +28,11 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 		tasks, err = db.TasksBySearch(r.Context(), search, 50)
 	}
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, TasksResp{
+	writeJSON(w, http.StatusOK, TasksResponse{
 		Tasks: tasks,
 	})
 }

@@ -15,35 +15,42 @@ func Auth(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+
 		cookie, err := r.Cookie("token")
 		if err != nil {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}
+
 		token, err := jwt.Parse(cookie.Value, GetSecretKey, jwt.WithValidMethods([]string{"HS256"}))
 		if err != nil {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}
+
 		if !token.Valid {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}
+
 		claims, ok := token.Claims.(jwt.MapClaims)
 		if !ok {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}
+
 		tokenHash, ok := claims["pwd"].(string)
 		if !ok {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}
+
 		hash := HashPassword(pass)
 		if subtle.ConstantTimeCompare([]byte(tokenHash), []byte(hash)) != 1 {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}
+
 		next.ServeHTTP(w, r)
 	})
 }

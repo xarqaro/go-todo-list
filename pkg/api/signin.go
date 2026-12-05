@@ -3,6 +3,7 @@ package api
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"time"
@@ -14,7 +15,7 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
-func SignIn(pass string) (string, error) {
+func generateToken(pass string) (string, error) {
 	hash := HashPassword(pass)
 	claims := jwt.MapClaims{
 		"pwd": hash,
@@ -30,33 +31,35 @@ func SignIn(pass string) (string, error) {
 	return signedToken, nil
 }
 
-func signInHandler(w http.ResponseWriter, r *http.Request) {
+func signIn(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	if req.Password == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password is required"})
+		writeError(w, http.StatusBadRequest, errors.New("password is required"))
 		return
 	}
 	pass := os.Getenv("TODO_PASSWORD")
 	if pass == "" {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "authentication is not configured"})
+		writeError(w, http.StatusInternalServerError, errors.New("authentication is not configured"))
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(req.Password), []byte(pass)) != 1 {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid password"})
+		writeError(w, http.StatusUnauthorized, errors.New("wrong password"))
 		return
 	}
 
-	token, err := SignIn(req.Password)
+	token, err := generateToken(req.Password)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{"token": token})
+	writeJSON(w, http.StatusOK, TokenResponse{
+		Token: token,
+	})
 }

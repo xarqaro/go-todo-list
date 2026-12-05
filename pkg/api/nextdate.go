@@ -244,7 +244,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 	return date.Format(dateFormat), nil
 }
 
-func nextDateHandler(w http.ResponseWriter, r *http.Request) {
+func getNextDate(w http.ResponseWriter, r *http.Request) {
 	queryParams := r.URL.Query()
 	var now time.Time
 	var err error

@@ -119,7 +119,7 @@ func deleteTask(w http.ResponseWriter, r *http.Request) {
 
 	err = db.DeleteTask(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusNotFound, err)
+		writeError(w, http.StatusNoContent, err)
 		return
 	}
 

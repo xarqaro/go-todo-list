@@ -41,10 +41,10 @@ func scanTasks(rows *sql.Rows) ([]*Task, error) {
 	return tasks, nil
 }
 
-func Tasks(ctx context.Context, limit int) ([]*Task, error) {
+func (s *Store) Tasks(ctx context.Context, limit int) ([]*Task, error) {
 	tasks := []*Task{}
 
-	rows, err := db.QueryContext(ctx, selectWithOrder, limit)
+	rows, err := s.db.QueryContext(ctx, selectWithOrder, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -58,11 +58,11 @@ func Tasks(ctx context.Context, limit int) ([]*Task, error) {
 	return tasks, nil
 }
 
-func TasksBySearch(ctx context.Context, search string, limit int) ([]*Task, error) {
+func (s *Store) TasksBySearch(ctx context.Context, search string, limit int) ([]*Task, error) {
 	tasks := []*Task{}
 	pattern := "%" + search + "%"
 
-	rows, err := db.QueryContext(ctx, selectBySearch, pattern, pattern, limit)
+	rows, err := s.db.QueryContext(ctx, selectBySearch, pattern, pattern, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -76,12 +76,12 @@ func TasksBySearch(ctx context.Context, search string, limit int) ([]*Task, erro
 	return tasks, nil
 }
 
-func TasksByDate(ctx context.Context, date string, limit int) ([]*Task, error) {
+func (s *Store) TasksByDate(ctx context.Context, date string, limit int) ([]*Task, error) {
 	fmt.Println("tasksByDate:")
 	fmt.Println("date", date)
 	tasks := []*Task{}
 
-	rows, err := db.QueryContext(ctx, selectByDate, date, limit)
+	rows, err := s.db.QueryContext(ctx, selectByDate, date, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -95,9 +95,9 @@ func TasksByDate(ctx context.Context, date string, limit int) ([]*Task, error) {
 	return tasks, nil
 }
 
-func AddTask(ctx context.Context, task *Task) (int64, error) {
+func (s *Store) AddTask(ctx context.Context, task *Task) (int64, error) {
 	query := `INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`
-	res, err := db.ExecContext(ctx, query, task.Date, task.Title, task.Comment, task.Repeat)
+	res, err := s.db.ExecContext(ctx, query, task.Date, task.Title, task.Comment, task.Repeat)
 	if err != nil {
 		return 0, fmt.Errorf("insert task: %w", err)
 	}
@@ -110,10 +110,10 @@ func AddTask(ctx context.Context, task *Task) (int64, error) {
 	return id, nil
 }
 
-func GetTask(ctx context.Context, id string) (*Task, error) {
+func (s *Store) GetTask(ctx context.Context, id string) (*Task, error) {
 	var task Task
 
-	err := db.QueryRowContext(ctx, selectByID, id).Scan(
+	err := s.db.QueryRowContext(ctx, selectByID, id).Scan(
 		&task.ID,
 		&task.Date,
 		&task.Title,
@@ -130,8 +130,8 @@ func GetTask(ctx context.Context, id string) (*Task, error) {
 	return &task, nil
 }
 
-func DeleteTask(ctx context.Context, id string) error {
-	res, err := db.ExecContext(ctx, deleteTaskQuery, id)
+func (s *Store) DeleteTask(ctx context.Context, id string) error {
+	res, err := s.db.ExecContext(ctx, deleteTaskQuery, id)
 	if err != nil {
 		return err
 	}
@@ -147,7 +147,7 @@ func DeleteTask(ctx context.Context, id string) error {
 	return nil
 }
 
-func UpdateTask(ctx context.Context, task *Task) error {
+func (s *Store) UpdateTask(ctx context.Context, task *Task) error {
 	if task.ID == "" {
 		return errors.New("ID not identified")
 	}
@@ -155,7 +155,7 @@ func UpdateTask(ctx context.Context, task *Task) error {
 		return errors.New("title field must be filled")
 	}
 
-	res, err := db.ExecContext(ctx, updateTaskQuery, task.Date, task.Title, task.Comment, task.Repeat, task.ID)
+	res, err := s.db.ExecContext(ctx, updateTaskQuery, task.Date, task.Title, task.Comment, task.Repeat, task.ID)
 	if err != nil {
 		return err
 	}
@@ -173,8 +173,8 @@ func UpdateTask(ctx context.Context, task *Task) error {
 
 const updateDateQuery = "UPDATE scheduler SET date = ? WHERE id = ?"
 
-func UpdateDate(ctx context.Context, id, next string) error {
-	res, err := db.ExecContext(ctx, updateDateQuery, next, id)
+func (s *Store) UpdateDate(ctx context.Context, id, next string) error {
+	res, err := s.db.ExecContext(ctx, updateDateQuery, next, id)
 	if err != nil {
 		return err
 	}

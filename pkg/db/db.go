@@ -12,7 +12,9 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-var db *sql.DB
+type Store struct {
+	db *sql.DB
+}
 
 const schema = `CREATE TABLE IF NOT EXISTS scheduler (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,62 +25,65 @@ const schema = `CREATE TABLE IF NOT EXISTS scheduler (
 ); CREATE INDEX IF NOT EXISTS idx_scheduler_date ON scheduler (date)
 `
 
-func ping(ctx context.Context) error {
+func (s *Store) Ping(ctx context.Context) error {
+	if s.db == nil {
+		return fmt.Errorf("no database connection")
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 1*time.Second)
 	defer cancel()
 
-	if err := db.PingContext(ctx); err != nil {
-		return err
-	}
-
-	return nil
+	return s.db.PingContext(ctx)
 }
 
-func CloseDB() error {
-	if db == nil {
-		return fmt.Errorf("No database to close.")
+func (s *Store) Close() error {
+	if s.db == nil {
+		return fmt.Errorf("no database to close.")
 	}
-	if err := db.Close(); err != nil {
+	if err := s.db.Close(); err != nil {
 		return fmt.Errorf("failed to close DB connection: %w", err)
 	}
 	return nil
 }
 
-func Init(dbFile string) error {
+func Init(dbFile string) (*Store, error) {
 	var install bool
+
 	_, err := os.Stat(dbFile)
 	if err != nil && errors.Is(err, fs.ErrNotExist) {
 		install = true
 	}
 	ctx := context.Background()
 
-	db, err = sql.Open("sqlite", dbFile)
+	conn, err := sql.Open("sqlite", dbFile)
 	if err != nil {
-		return fmt.Errorf("failed to open db: %w", err)
+		return nil, fmt.Errorf("failed to open db: %w", err)
 	}
 
-	if err := ping(ctx); err != nil {
-		CloseDB()
-		return fmt.Errorf("unable to connect to database: %w", err)
+	store := &Store{db: conn}
+
+	if err := store.Ping(ctx); err != nil {
+		_ = store.Close()
+		return nil, fmt.Errorf("unable to connect to database: %w", err)
 	}
 
 	if install {
-		tx, err := db.BeginTx(ctx, nil)
+		tx, err := conn.BeginTx(ctx, nil)
 		if err != nil {
-			CloseDB()
-			return fmt.Errorf("transaction error: %w", err)
+			store.Close()
+			return nil, fmt.Errorf("transaction error: %w", err)
 		}
 		defer tx.Rollback()
 		_, err = tx.Exec(schema)
 		if err != nil {
-			CloseDB()
-			return err
+			store.Close()
+			return nil, err
 		}
 		if err := tx.Commit(); err != nil {
-			CloseDB()
-			return fmt.Errorf("failed to commit changes: %w", err)
+			store.Close()
+			return nil, fmt.Errorf("failed to commit changes: %w", err)
 		}
 	}
 
-	return nil
+	return store, nil
 }

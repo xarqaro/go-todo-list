@@ -47,7 +47,7 @@ func checkDate(task *db.Task) error {
 	return nil
 }
 
-func createTask(w http.ResponseWriter, r *http.Request) {
+func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 	var task db.Task
 
 	err := json.NewDecoder(r.Body).Decode(&task)
@@ -67,7 +67,7 @@ func createTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := db.AddTask(r.Context(), &task)
+	id, err := s.store.AddTask(r.Context(), &task)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
@@ -94,14 +94,14 @@ func getTaskId(r *http.Request) (string, error) {
 	return idStr, nil
 }
 
-func getTask(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getTask(w http.ResponseWriter, r *http.Request) {
 	id, err := getTaskId(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	task, err := db.GetTask(r.Context(), id)
+	task, err := s.store.GetTask(r.Context(), id)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
@@ -110,23 +110,23 @@ func getTask(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, task)
 }
 
-func deleteTask(w http.ResponseWriter, r *http.Request) {
+func (s *Server) deleteTask(w http.ResponseWriter, r *http.Request) {
 	id, err := getTaskId(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	err = db.DeleteTask(r.Context(), id)
+	err = s.store.DeleteTask(r.Context(), id)
 	if err != nil {
 		writeError(w, http.StatusNoContent, err)
 		return
 	}
 
-	writeJSON(w, http.StatusNoContent, struct{}{})
+	writeJSON(w, http.StatusOK, struct{}{})
 }
 
-func updateTask(w http.ResponseWriter, r *http.Request) {
+func (s *Server) updateTask(w http.ResponseWriter, r *http.Request) {
 	var task db.Task
 
 	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
@@ -139,7 +139,7 @@ func updateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := db.UpdateTask(r.Context(), &task)
+	err := s.store.UpdateTask(r.Context(), &task)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
@@ -148,20 +148,20 @@ func updateTask(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct{}{})
 }
 
-func completeTask(w http.ResponseWriter, r *http.Request) {
+func (s *Server) completeTask(w http.ResponseWriter, r *http.Request) {
 	id, err := getTaskId(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	task, err := db.GetTask(r.Context(), id)
+	task, err := s.store.GetTask(r.Context(), id)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	if task.Repeat == "" {
-		err := db.DeleteTask(r.Context(), id)
+		err := s.store.DeleteTask(r.Context(), id)
 		if err != nil {
 			writeError(w, http.StatusNotFound, err)
 			return
@@ -175,7 +175,7 @@ func completeTask(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, err)
 		return
 	}
-	if err := db.UpdateDate(r.Context(), task.ID, nextDate); err != nil {
+	if err := s.store.UpdateDate(r.Context(), task.ID, nextDate); err != nil {
 		writeError(w, http.StatusNotFound, err)
 		return
 	}

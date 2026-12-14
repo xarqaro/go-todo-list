@@ -23,12 +23,15 @@ func run() error {
 		dbFile = "scheduler.db"
 	}
 
-	if err := db.Init(dbFile); err != nil {
+	store, err := db.Init(dbFile)
+	if err != nil {
 		return fmt.Errorf("init db: %w", err)
 	}
-	defer db.CloseDB()
+	defer func() {
+		_ = store.Close()
+	}()
 
-	return server.Run(port)
+	return server.Run(port, store)
 }
 
 func main() {

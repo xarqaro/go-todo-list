@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go1f/pkg/api"
+	"go1f/pkg/db"
 	"log"
 	"net/http"
 	"os"
@@ -17,9 +18,11 @@ import (
 
 const webDir = "./web"
 
-func Run(port string) error {
+func Run(port string, store *db.Store) error {
 	r := chi.NewRouter()
-	api.Init(r)
+
+	apiSrv := api.NewServer(store)
+	apiSrv.Init(r)
 
 	r.Handle("/*", http.FileServer(http.Dir(webDir)))
 
